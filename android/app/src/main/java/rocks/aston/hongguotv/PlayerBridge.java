@@ -29,6 +29,7 @@ import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.DecoderCounters;
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector;
 import androidx.media3.exoplayer.analytics.AnalyticsListener;
 import androidx.media3.exoplayer.audio.AudioSink;
@@ -620,6 +621,15 @@ final class PlayerBridge implements NativePlayerAdapter {
                     .put("render_width",renderView.getWidth()).put("render_height",renderView.getHeight());
             if(player!=null){
                 diagnosticFields.put("speed",player.getPlaybackParameters().speed);
+                diagnosticFields.put("media3_buffered_seconds",
+                    Math.max(0, player.getBufferedPosition() - player.getCurrentPosition()) / 1000.0);
+                DecoderCounters counters = player.getVideoDecoderCounters();
+                if (counters != null) {
+                    counters.ensureUpdated();
+                    diagnosticFields.put("media3_dropped_frames", counters.droppedBufferCount);
+                } else {
+                    diagnosticFields.remove("media3_dropped_frames");
+                }
                 androidx.media3.common.Format video=player.getVideoFormat(),audio=player.getAudioFormat();
                 if(video!=null)diagnosticFields.put("video_mime",video.sampleMimeType);
                 if(audio!=null)diagnosticFields.put("audio_mime",audio.sampleMimeType).put("sample_rate",audio.sampleRate).put("channels",audio.channelCount);

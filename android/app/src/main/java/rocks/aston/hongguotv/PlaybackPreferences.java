@@ -17,6 +17,17 @@ final class PlaybackPreferences {
     public String read() { return preferences.getString("settings", "{}"); }
 
     @JavascriptInterface
+    public String readRecommendationPreview() {
+        return preferences.getString("recommendationPreview", "{}");
+    }
+
+    @JavascriptInterface
+    public void writeRecommendationPreview(String value) {
+        if (value == null || value.length() > 4096) return;
+        preferences.edit().putString("recommendationPreview", value).apply();
+    }
+
+    @JavascriptInterface
     public void write(String value) {
         if (value == null || value.length() > 4096) throw new IllegalArgumentException("invalid preferences");
         if (!preferences.edit().putString("settings", value).commit()) {

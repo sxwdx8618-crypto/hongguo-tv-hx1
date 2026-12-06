@@ -1,3 +1,16 @@
+## HX1 个人改版
+
+本分支基于 [aston314/hongguo-tv v0.2.188](https://github.com/aston314/hongguo-tv/tree/v0.2.188)。下方原项目发行链接用于查阅上游版本。HX1 的个人收款码由本分支维护者提供。
+
+| 版本 | 系统 | APK 架构 |
+| --- | --- | --- |
+| 标准版 | Android 6.0 起 | 32 位 ARM、64 位 ARM、x86_64 |
+| Android 5 兼容版 | Android 5.0 起 | 32 位 ARM、64 位 ARM、x86_64 |
+
+以上为构建目标。视频能否硬解由固件、编解码器和片源共同决定。样机 HK1_Box（Android 9、32 位 ARM）已复现 HEVC 硬解冻结，需将 HEVC 解码设为自动。1080P 有卡顿时可试 720P。
+
+HX1 应用与上游独立安装。标准版与 Android 5 版各用独立的更新清单，读取本仓库 `hx1` 分支。更新下载前后会核对版本号、包名、APK 大小、SHA-256 和签名证书。详见 [HX1 构建和更新](docs/hx1-android-release.md)。
+
 <p align="center">
   <img src="assets/branding/hongguo-icon-circle.svg" width="88" height="88" alt="红果短剧 TV">
 </p>

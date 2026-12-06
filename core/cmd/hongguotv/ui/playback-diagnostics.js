@@ -37,7 +37,7 @@
   function millis(value) { return typeof value === 'number' && isFinite(value) && value >= 0 ? Math.floor(value) + 'ms' : tr('diagnostic.notObtained'); }
   function clock(value) { var seconds = Math.floor(num(value)); return Math.floor(seconds / 60) + ':' + ('0' + seconds % 60).slice(-2); }
   function readVideo(video) {
-    var result = { position: num(video.currentTime), duration: num(video.duration), width: num(video.videoWidth), height: num(video.videoHeight), ready: num(video.readyState), network: num(video.networkState), paused: !!video.paused, ended: !!video.ended, seeking: !!video.seeking, muted: !!video.muted, volume: num(video.volume), buffered: 0, error: video.error ? num(video.error.code) : 0, decoded: null };
+    var result = { position: num(video.currentTime), duration: num(video.duration), width: num(video.videoWidth), height: num(video.videoHeight), ready: num(video.readyState), network: num(video.networkState), paused: !!video.paused, ended: !!video.ended, seeking: !!video.seeking, muted: !!video.muted, volume: num(video.volume), buffered: 0, error: video.error ? num(video.error.code) : 0, decoded: null, dropped: null };
     try {
       for (var i = 0; i < video.buffered.length; i++) {
         if (video.buffered.start(i) <= result.position && video.buffered.end(i) >= result.position) { result.buffered = video.buffered.end(i) - result.position; break; }
@@ -47,7 +47,11 @@
       if (typeof video.getVideoPlaybackQuality === 'function') {
         var quality = video.getVideoPlaybackQuality();
         if (typeof quality.totalVideoFrames === 'number') result.decoded = num(quality.totalVideoFrames);
-      } else if (typeof video.webkitDecodedFrameCount === 'number') result.decoded = num(video.webkitDecodedFrameCount);
+        if (typeof quality.droppedVideoFrames === 'number') result.dropped = num(quality.droppedVideoFrames);
+      } else {
+        if (typeof video.webkitDecodedFrameCount === 'number') result.decoded = num(video.webkitDecodedFrameCount);
+        if (typeof video.webkitDroppedFrameCount === 'number') result.dropped = num(video.webkitDroppedFrameCount);
+      }
     } catch (ignoredFrames) {}
     return result;
   }
@@ -178,7 +182,10 @@
     }
     add(tr('diagnostic.currentVideo'), snapshot.episode > 0 ? tr('diagnostic.episodeFormat', { episode: num(snapshot.episode), quality: text(snapshot.quality, 20) || tr('diagnostic.auto') }) : tr('diagnostic.episodeUnknown'));
     add(tr('diagnostic.videoPicture'), video.width + ' × ' + video.height + (video.decoded !== null ? ' · ' + tr('diagnostic.frameCount') + ' ' + video.decoded : ' · ' + tr('diagnostic.frameUnavailable')));
-    add(tr('diagnostic.playbackClock'), clock(video.position) + ' / ' + (video.duration ? clock(video.duration) : tr('diagnostic.durationUnknown')) + ' · ' + tr('diagnostic.bufferedSeconds', { seconds: Math.floor(video.buffered) }));
+    if (typeof video.dropped === 'number') add(tr('diagnostic.droppedFrames'), String(video.dropped));
+    if (typeof native.media3_dropped_frames === 'number') add(tr('diagnostic.droppedFrames'), String(native.media3_dropped_frames));
+    var bufferSeconds = typeof native.media3_buffered_seconds === 'number' ? native.media3_buffered_seconds : video.buffered;
+    add(tr('diagnostic.playbackClock'), clock(video.position) + ' / ' + (video.duration ? clock(video.duration) : tr('diagnostic.durationUnknown')) + ' · ' + tr('diagnostic.bufferedSeconds', { seconds: Math.floor(bufferSeconds) }));
     add(tr('diagnostic.mediaState'), 'R' + video.ready + ' ' + tr(readyNames[video.ready] || 'diagnostic.unknown') + ' / N' + video.network + ' ' + tr(networkNames[video.network] || 'diagnostic.unknown'));
     add(tr('diagnostic.playbackState'), (video.ended ? tr('diagnostic.ended') : video.paused ? tr('diagnostic.paused') : tr('diagnostic.playing')) + (video.seeking ? ' · ' + tr('diagnostic.seeking') : '') + (flags.background ? ' · ' + tr('diagnostic.background') : ''));
     var actualMode = flags.playbackMode || (core.media_prepared ? core.media_mode : '');

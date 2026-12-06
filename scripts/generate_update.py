@@ -9,6 +9,7 @@ import re
 import zipfile
 
 PUBLIC_REPOSITORY = 'aston314/hongguo-tv-releases'
+PACKAGE = 'rocks.aston.hongguotv'
 
 def generate(apk, version, code, min_sdk, notes, variant='standard', library_source=None):
     if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version) or code <= 0:
@@ -28,7 +29,7 @@ def generate(apk, version, code, min_sdk, notes, variant='standard', library_sou
     if len(text) > 16000:
         raise ValueError('Release notes too long')
     result = {'schema': 1, 'variant': variant,
-            'package_name': 'rocks.aston.hongguotv' + ({'mpv': '.mpv', 'android5': '.android5test'}.get(variant, '')), 'version_code': code,
+            'package_name': PACKAGE + ({'mpv': '.mpv', 'android5': '.android5test'}.get(variant, '')), 'version_code': code,
             'version_name': version, 'min_sdk': min_sdk, 'size': size,
             'sha256': hashlib.sha256(apk.read_bytes()).hexdigest(),
             'download_url': f'https://github.com/{PUBLIC_REPOSITORY}/releases/download/v{version}/{apk.name}',
@@ -51,7 +52,11 @@ if __name__ == '__main__':
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--variant', choices=['standard', 'mpv', 'android5'], default='standard')
     parser.add_argument('--library-source', type=Path)
+    parser.add_argument('--hx1', action='store_true', help='generate metadata for the HX1 Android update channel')
     args = parser.parse_args()
+    if args.hx1:
+        PUBLIC_REPOSITORY = 'sxwdx8618-crypto/hongguo-tv-hx1'
+        PACKAGE = 'io.github.sxwdx8618.hongguohx1'
     result = generate(args.apk, args.version, args.code, args.min_sdk, args.notes, args.variant, args.library_source)
     args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + '\n')
     print(f'Generated update metadata for {result["version_name"]}, code {result["version_code"]}')

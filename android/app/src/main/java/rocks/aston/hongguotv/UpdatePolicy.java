@@ -6,9 +6,9 @@ import java.util.Locale;
 
 /** Rules shared by checking, downloading and the final installer hand-off. */
 final class UpdatePolicy {
-    static final String REPOSITORY = "aston314/hongguo-tv-releases";
+    static final String REPOSITORY = "sxwdx8618-crypto/hongguo-tv-hx1";
     static String manifestUrl(String variant) {
-        return "https://raw.githubusercontent.com/" + REPOSITORY + "/main/" +
+        return "https://raw.githubusercontent.com/" + REPOSITORY + "/hx1/" +
                 ("android5".equals(variant) ? "update-android5.json" : "mpv".equals(variant) ? "update-mpv.json" : "update.json");
     }
     static String edition(String variant) {
@@ -18,7 +18,7 @@ final class UpdatePolicy {
         boolean android5 = "android5".equals(variant);
         if (!("standard".equals(variant) || "mpv".equals(variant) || android5)
                 || !(variant.equals(declared) || "standard".equals(variant) && declared.isEmpty())
-                || !("rocks.aston.hongguotv" + (android5 ? ".android5test" : "mpv".equals(variant) ? ".mpv" : "")).equals(packageName)
+                || !("io.github.sxwdx8618.hongguohx1" + (android5 ? ".android5test" : "mpv".equals(variant) ? ".mpv" : "")).equals(packageName)
                 || (android5 ? minSdk != 21 : minSdk < 23))
             throw new IllegalArgumentException("更新包与当前应用版本类型不匹配");
     }
@@ -49,7 +49,7 @@ final class UpdatePolicy {
             throw new IllegalArgumentException("更新信息尚未刷新或版本不一致，请稍后重试");
         if (!installedPackage.equals(packageName) || code <= 0 || name == null
                 || !name.matches("[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][A-Za-z0-9.-]+)?")
-                || ("rocks.aston.hongguotv.android5test".equals(installedPackage) ? minSdk != 21 : minSdk < 23)
+                || ("io.github.sxwdx8618.hongguohx1.android5test".equals(installedPackage) ? minSdk != 21 : minSdk < 23)
                 || bytes <= 0 || bytes > MAX_APK_BYTES
                 || sha256 == null || !sha256.matches("[a-fA-F0-9]{64}"))
             throw new IllegalArgumentException("版本信息不完整或不匹配");

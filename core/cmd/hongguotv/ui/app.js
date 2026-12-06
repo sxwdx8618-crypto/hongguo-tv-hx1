@@ -3318,11 +3318,7 @@
   function cancelQualitySwitch() {
     ++qualityEpoch;
     if (qualityRequest) qualityRequest.abort(); qualityRequest = null;
-    var old = qualityPrevious; qualityPrevious = null;
-    if (old && activePlayback === old.playback) {
-      setPlayerStatus('');
-      if (old.playing && !applicationHidden() && !applicationInBackground) playMedia(document.getElementById('hero-video')).catch(function () {});
-    }
+    qualityPrevious = null;
   }
   function switchQuality(value) {
     if (qualityPrevious || !activePlayback) return;
@@ -3332,10 +3328,8 @@
     }
     var video = document.getElementById('hero-video'); var playback = activePlayback;
     var epoch = ++qualityEpoch; var generation = feedGeneration;
-    qualityPrevious = { playback: playback, playing: !video.paused && !video.ended };
-    var previous = qualityPrevious; var position = video.currentTime;
-    clearRangeStallTimer();
-    video.pause(); document.getElementById('player-options-message').textContent = uiText('ui.preparingQuality', '正在准备 {quality}…', { quality: value || uiText('ui.autoQuality', '自动清晰度') });
+    qualityPrevious = playback;
+    document.getElementById('player-options-message').textContent = uiText('ui.preparingQuality', '正在准备 {quality}…', { quality: value || uiText('ui.autoQuality', '自动清晰度') });
     qualityRequest = typeof AbortController === 'function' ? new AbortController() : null;
     var q = new URLSearchParams({ series_id: playback.item.series_id, vid: playback.vid, quality: value, content_type: typeof playbackContentType === 'function' ? playbackContentType(playback.item) : '' });
     q.set('codec_mode', typeof playbackCodecMode === 'function' ? playbackCodecMode() : 'default');
@@ -3344,6 +3338,10 @@
       if (epoch !== qualityEpoch || generation !== feedGeneration || activePlayback !== playback || !playerOptionsOpen) return;
       if (!data.path) throw new Error(uiText('ui.mediaUrlMissing', '服务没有返回视频地址'));
       qualityPrevious = null; qualityRequest = null;
+      var position = video.currentTime;
+      var resume = !video.paused && !video.ended && !applicationHidden() && !applicationInBackground;
+      clearRangeStallTimer();
+      if (resume) captureLastPlaybackFrame(playback.item);
       playback.position = position; playback.started = false; playback.completed = false;
       playbackQuality = data.quality || ''; playbackQualities = data.qualities || [];
       playback.mode = data.mode || 'full';
@@ -3355,12 +3353,11 @@
       if (video.setSourceCodec) video.setSourceCodec(data.video_codec);
       updatePlaybackControls(); closePlayerOptions();
       setPlayerStatus(episodeLoadingText(playback.episode));
-      if (previous.playing && !applicationHidden() && !applicationInBackground) playMedia(video).catch(function () { setPlayerStatus(''); revealControls(); });
+      if (resume) playMedia(video).catch(function () { setPlayerStatus(''); revealControls(); });
     }).catch(function (error) {
       if (epoch !== qualityEpoch || generation !== feedGeneration) return;
       qualityPrevious = null; qualityRequest = null;
       document.getElementById('player-options-message').textContent = localizedError(error, 'content.switchFailed', '切换失败') + uiText('ui.originalRetained', '，原视频保留');
-      if (previous.playing && !applicationHidden() && !applicationInBackground) playMedia(video).catch(function () {});
     });
   }
   function sendDanmaku() {
@@ -4709,6 +4706,7 @@
     clearTimeout(controlsTimer);
     shell.classList.remove('is-controls-hidden');
     hero.classList.add('is-catalog-loading');
+    hero.classList.remove('has-cached-recommendation');
     setContentText(document.getElementById('hero-placeholder-title'), title, true);
     var copy = document.getElementById('hero-placeholder-summary');
     setContentText(copy, summary || '', true);
@@ -6332,6 +6330,17 @@
   function renderFeed(items) {
     recommendationAutoplayPending = false;
     feedItems = (items || []).filter(function (item) { return item && item.series_id; });
+    document.getElementById('hero').classList.remove('has-cached-recommendation');
+    if (recommendationChannel() === '16' && feedItems.length) {
+      var preview = feedItems[0];
+      var previewJSON = JSON.stringify({ title: String(preview.title || '').slice(0, 160),
+        cover: String(preview.cover_fallback || preview.cover || '').slice(0, 1800), savedAt: Date.now() });
+      try {
+        var preferences = window.HongguoTVPreferences;
+        if (preferences && preferences.writeRecommendationPreview) preferences.writeRecommendationPreview(previewJSON);
+        else localStorage.setItem('hongguo.recommendationPreview', previewJSON);
+      } catch (ignoredStorage) {}
+    }
     syncHomeChannel(feedItems);
     feedIndex = feedItems.length ? 0 : -1;
     updateFeedCounter();
@@ -8042,6 +8051,20 @@
     updateSeasonControl(null);
     showRecommendationPlaceholder(uiText('ui.readingRecommendations', '正在读取推荐'));
     var tab = recommendationChannel();
+    if (tab === '16') {
+      try {
+        var preferences = window.HongguoTVPreferences;
+        var cache = JSON.parse(preferences && preferences.readRecommendationPreview ?
+          preferences.readRecommendationPreview() : localStorage.getItem('hongguo.recommendationPreview'));
+        if (cache && cache.title && Date.now() - cache.savedAt < 24 * 60 * 60 * 1000) {
+          showRecommendationPlaceholder(cache.title, uiText('ui.readingRecommendations', '正在读取推荐'));
+          if (/^https:\/\//.test(cache.cover)) {
+            setBackdrop(document.getElementById('hero-backdrop'), cache, document.getElementById('hero-loading-poster'), false);
+            document.getElementById('hero').classList.add('has-cached-recommendation');
+          }
+        }
+      } catch (ignoredStorage) {}
+    }
     if (tab === '45' && (!accountData || !accountData.logged_in)) {
       feedPager.cancel(); renderFeed([]);
       showRecommendationPlaceholder(uiText('ui.followLoginShort', '登录后查看关注内容'), uiText('ui.loginInAccount', '在我的账号中登录红果账号。')); return Promise.resolve([]);
@@ -9954,7 +9977,16 @@
       }).catch(function () { showNotice(repairText('retryFailed')); });
     }
   }) : null;
-  window.setTimeout(function () { if (announcements) announcements.refresh(); }, 1200);
+  if (announcements) {
+    var startupVideo = document.getElementById('hero-video');
+    var refreshStartupAnnouncements = function () {
+      window.clearTimeout(initialAnnouncementTimer);
+      startupVideo.removeEventListener('playing', refreshStartupAnnouncements);
+      announcements.refresh();
+    };
+    var initialAnnouncementTimer = window.setTimeout(refreshStartupAnnouncements, 10000);
+    startupVideo.addEventListener('playing', refreshStartupAnnouncements);
+  }
   var playbackRouteSettings = window.HongguoPlaybackSettings.createPlaybackRoute({
     bridge: window.HongguoNativePlayer,
     render: function (data) {

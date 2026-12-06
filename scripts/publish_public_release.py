@@ -12,6 +12,8 @@ import zipfile
 from urllib.parse import quote
 
 REPOSITORY = 'aston314/hongguo-tv-releases'
+UPDATE_BRANCH = 'main'
+PACKAGE = 'rocks.aston.hongguotv'
 
 def gh(*args, payload=None, required=True):
     command = ['gh', *args]
@@ -97,7 +99,7 @@ def verify_bundle(directory):
             continue
         manifest = json.loads(path.read_text()); version = manifest['version_name']
         if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version): raise ValueError('Invalid version')
-        if manifest.get('variant', 'standard') != variant or manifest['package_name'] != 'rocks.aston.hongguotv' + {'mpv': '.mpv', 'android5': '.android5test'}.get(variant, ''):
+        if manifest.get('variant', 'standard') != variant or manifest['package_name'] != PACKAGE + {'mpv': '.mpv', 'android5': '.android5test'}.get(variant, ''):
             raise ValueError('Cross-edition update manifest')
         if type(manifest['version_code']) != int or manifest['version_code'] <= 0 or (manifest['min_sdk'] != 21 if variant == 'android5' else manifest['min_sdk'] < 23):
             raise ValueError('Invalid update version/SDK')
@@ -159,8 +161,8 @@ def may_update(previous, manifest):
 def publish(directory, notes):
     manifests, files = verify_bundle(directory)
     repo = api(f'repos/{REPOSITORY}')
-    if repo['private'] or repo['default_branch'] != 'main':
-        raise ValueError('Download repository must be public with a main branch')
+    if repo['private'] or repo['default_branch'] != UPDATE_BRANCH:
+        raise ValueError(f'Download repository must be public with the {UPDATE_BRANCH} default branch')
     version = manifests['update.json']['version_name']; tag = f'v{version}'
     # Check every included channel for conflicting bytes before any mutation.
     for channel, manifest in manifests.items(): may_update(read_channel(channel)[1], manifest)
@@ -214,5 +216,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--directory', type=Path, required=True)
     parser.add_argument('--notes', type=Path, required=True)
+    parser.add_argument('--hx1', action='store_true', help='publish to the HX1 Android update channel')
     args = parser.parse_args()
+    if args.hx1:
+        REPOSITORY = 'sxwdx8618-crypto/hongguo-tv-hx1'
+        UPDATE_BRANCH = 'hx1'
+        PACKAGE = 'io.github.sxwdx8618.hongguohx1'
     publish(args.directory, args.notes)

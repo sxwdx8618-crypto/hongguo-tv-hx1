@@ -110,7 +110,7 @@ final class TvHomeChannelManager {
                     if (requestBrowsable) requestBrowsableOnce(context, existing);
                     return;
                 }
-                Intent appLink = new Intent(Intent.ACTION_VIEW, Uri.parse("hongguo://home"))
+                Intent appLink = new Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.TV_DEEP_LINK_SCHEME + "://home"))
                         .setClass(context, MainActivity.class);
                 ContentValues values = new ContentValues();
                 values.put(TvContractCompat.Channels.COLUMN_TYPE, TvContractCompat.Channels.TYPE_PREVIEW);
@@ -141,7 +141,7 @@ final class TvHomeChannelManager {
     static JSONObject parseLaunchIntent(Intent intent) {
         if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return null;
         Uri uri = intent.getData();
-        if (uri == null || !"hongguo".equals(uri.getScheme()) || !"play".equals(uri.getHost())) return null;
+        if (uri == null || !BuildConfig.TV_DEEP_LINK_SCHEME.equals(uri.getScheme()) || !"play".equals(uri.getHost())) return null;
         String seriesId = uri.getQueryParameter("series_id");
         if (!HomeChannelPolicy.validSeriesId(seriesId)) return null;
         JSONObject launch = new JSONObject();
@@ -276,7 +276,7 @@ final class TvHomeChannelManager {
     @SuppressLint({"WrongConstant", "RestrictedApi"})
     private static ContentValues programValues(Context context, long channelId, JSONObject item) {
         String seriesId = item.optString("series_id");
-        Uri playUri = Uri.parse("hongguo://play").buildUpon()
+        Uri playUri = Uri.parse(BuildConfig.TV_DEEP_LINK_SCHEME + "://play").buildUpon()
                 .appendQueryParameter("series_id", seriesId)
                 .appendQueryParameter("title", item.optString("title"))
                 .build();

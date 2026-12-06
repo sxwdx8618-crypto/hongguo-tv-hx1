@@ -11,7 +11,7 @@ ARCHIVE = ROOT / "assets/support-qr"
 ACTIVE = ARCHIVE / "active.txt"
 DESTINATION = ROOT / "core/cmd/hongguotv/ui/images"
 FILES = ("support-wechat.png", "support-alipay.png")
-SETS = {"free-v1": "自由金额版", "fixed20-v1": "固定 20 元版"}
+SETS = {"free-v1": "自由金额版", "fixed20-v1": "固定 20 元版", "personal-990": "个人固定 9.90 元版"}
 
 
 def main():

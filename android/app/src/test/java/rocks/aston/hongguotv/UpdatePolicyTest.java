@@ -7,15 +7,15 @@ public class UpdatePolicyTest {
     @Test public void android5HasAnIsolatedChannelAndCanUpgradeTheOldTestPackage() {
         assertTrue(UpdatePolicy.manifestUrl("android5").endsWith("/update-android5.json"));
         assertEquals("Android 5 兼容版", UpdatePolicy.edition("android5"));
-        String pkg = "rocks.aston.hongguotv.android5test";
+        String pkg = "io.github.sxwdx8618.hongguohx1.android5test";
         String sha = new String(new char[64]).replace('\0', 'a');
-        String url = "https://github.com/aston314/hongguo-tv-releases/releases/download/v0.2.150/hongguo-tv-android5-0.2.150.apk";
+        String url = "https://github.com/sxwdx8618-crypto/hongguo-tv-hx1/releases/download/v0.2.150/hongguo-tv-android5-0.2.150.apk";
         UpdatePolicy.validateVariant("android5", "android5", pkg, 21);
         UpdatePolicy.validate(pkg, 149, "0.2.150", 21, 100, sha, url, pkg, 1, "0.2.136-android5-test.1");
         assertTrue(UpdatePolicy.matchingArchive(pkg, 1, pkg, 149, "0.2.150", 149, "0.2.150", new String[]{"original"}, new String[]{"original"}));
         assertFalse(UpdatePolicy.matchingArchive(pkg, 1, pkg, 149, "0.2.150", 149, "0.2.150", new String[]{"original"}, new String[]{"other"}));
         for (String[] values : new String[][]{{"android5", "standard", pkg},
-                {"android5", "android5", "rocks.aston.hongguotv"},
+                {"android5", "android5", "io.github.sxwdx8618.hongguohx1"},
                 {"standard", "android5", pkg}, {"mpv", "android5", pkg}}) {
             try { UpdatePolicy.validateVariant(values[0], values[1], values[2], 21); fail("cross-edition accepted"); }
             catch (IllegalArgumentException expected) { /* expected */ }
@@ -32,18 +32,18 @@ public class UpdatePolicyTest {
     @Test public void editionsUseIndependentChannelsAndCannotCrossInstall() {
         assertTrue(UpdatePolicy.manifestUrl("standard").endsWith("/update.json"));
         assertTrue(UpdatePolicy.manifestUrl("mpv").endsWith("/update-mpv.json"));
-        UpdatePolicy.validateVariant("standard", "", "rocks.aston.hongguotv", 23);
-        UpdatePolicy.validateVariant("mpv", "mpv", "rocks.aston.hongguotv.mpv", 23);
-        for (String[] values : new String[][]{{"mpv", "", "rocks.aston.hongguotv.mpv"},
-                {"standard", "mpv", "rocks.aston.hongguotv"},
-                {"mpv", "mpv", "rocks.aston.hongguotv"}}) {
+        UpdatePolicy.validateVariant("standard", "", "io.github.sxwdx8618.hongguohx1", 23);
+        UpdatePolicy.validateVariant("mpv", "mpv", "io.github.sxwdx8618.hongguohx1.mpv", 23);
+        for (String[] values : new String[][]{{"mpv", "", "io.github.sxwdx8618.hongguohx1.mpv"},
+                {"standard", "mpv", "io.github.sxwdx8618.hongguohx1"},
+                {"mpv", "mpv", "io.github.sxwdx8618.hongguohx1"}}) {
             try { UpdatePolicy.validateVariant(values[0], values[1], values[2], 23); fail("cross-edition accepted"); }
             catch (IllegalArgumentException expected) { /* expected */ }
         }
-        String url = "https://github.com/aston314/hongguo-tv-releases/releases/download/v0.2.47/hongguo-tv-mpv-0.2.47.apk";
+        String url = "https://github.com/sxwdx8618-crypto/hongguo-tv-hx1/releases/download/v0.2.47/hongguo-tv-mpv-0.2.47.apk";
         String sha = new String(new char[64]).replace('\0', 'a');
-        UpdatePolicy.validate("rocks.aston.hongguotv.mpv", 2, "0.2.47", 23, 100, sha, url, "rocks.aston.hongguotv.mpv", 1, "0.2.46");
-        try { UpdatePolicy.validate("rocks.aston.hongguotv", 49, "0.2.47", 23, 100, sha, url, "rocks.aston.hongguotv", 48, "0.2.46"); fail("MPV URL accepted by standard"); }
+        UpdatePolicy.validate("io.github.sxwdx8618.hongguohx1.mpv", 2, "0.2.47", 23, 100, sha, url, "io.github.sxwdx8618.hongguohx1.mpv", 1, "0.2.46");
+        try { UpdatePolicy.validate("io.github.sxwdx8618.hongguohx1", 49, "0.2.47", 23, 100, sha, url, "io.github.sxwdx8618.hongguohx1", 48, "0.2.46"); fail("MPV URL accepted by standard"); }
         catch (IllegalArgumentException expected) { /* expected */ }
     }
     @Test public void checkThrottleAndClockChanges() {
@@ -74,9 +74,9 @@ public class UpdatePolicyTest {
         return UpdatePolicy.matchingArchive("app", 8, "app", code, name, code, name, left, right);
     }
     @Test public void manifestRejectsForeignOrMutableDownloadTargets() {
-        String url = "https://github.com/aston314/hongguo-tv-releases/releases/download/v0.2.7/hongguo-tv-0.2.7.apk";
+        String url = "https://github.com/sxwdx8618-crypto/hongguo-tv-hx1/releases/download/v0.2.7/hongguo-tv-0.2.7.apk";
         UpdatePolicy.validate("app", 9, "0.2.7", 23, 100, new String(new char[64]).replace('\0', 'a'), url, "app", 8, "0.2.6");
-        for (String bad : new String[]{url.replace("github.com", "github.com.evil.test"), url.replace("download/v0.2.7", "latest/download"), url + "?token=x", url.replace("hongguo-tv-releases", "private-source")}) {
+        for (String bad : new String[]{url.replace("github.com", "github.com.evil.test"), url.replace("download/v0.2.7", "latest/download"), url + "?token=x", url.replace("hongguo-tv-hx1", "private-source")}) {
             try { UpdatePolicy.validate("app", 9, "0.2.7", 23, 100, new String(new char[64]).replace('\0', 'a'), bad, "app", 8, "0.2.6"); fail(bad); }
             catch (IllegalArgumentException expected) { /* expected */ }
         }
@@ -84,11 +84,11 @@ public class UpdatePolicyTest {
     @Test public void staleOrInconsistentMetadataNeverClaimsCurrentVersion() {
         String sha = new String(new char[64]).replace('\0', 'a');
         for (String name : new String[]{"0.2.6", "0.2.8"}) {
-            String url = "https://github.com/aston314/hongguo-tv-releases/releases/download/v" + name + "/hongguo-tv-" + name + ".apk";
+            String url = "https://github.com/sxwdx8618-crypto/hongguo-tv-hx1/releases/download/v" + name + "/hongguo-tv-" + name + ".apk";
             try { UpdatePolicy.validate("app", name.equals("0.2.6") ? 8 : 9, name, 23, 100, sha, url, "app", 9, "0.2.7"); fail("stale metadata accepted"); }
             catch (IllegalArgumentException expected) { /* Try the next transport. */ }
         }
-        String url = "https://github.com/aston314/hongguo-tv-releases/releases/download/v0.2.7/hongguo-tv-0.2.7.apk";
+        String url = "https://github.com/sxwdx8618-crypto/hongguo-tv-hx1/releases/download/v0.2.7/hongguo-tv-0.2.7.apk";
         UpdatePolicy.validate("app", 9, "0.2.7", 23, 100, sha, url, "app", 9, "0.2.7");
     }
 }

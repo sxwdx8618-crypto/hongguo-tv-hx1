@@ -31,6 +31,8 @@ function renderFixture(previous) {
   const localStorage = storage(previous);
   const context = vm.createContext({
     window: { localStorage },
+    document: { getElementById() { return { classList: { remove() {} } }; } },
+    recommendationChannel() { return '16'; },
     feedItems: [],
     feedIndex: -1,
     featuredItem: null,

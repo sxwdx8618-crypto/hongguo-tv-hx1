@@ -26,7 +26,7 @@ def verify(apk, variant, version, code, debug=False):
     tools = Path(os.environ['ANDROID_HOME']) / 'build-tools/35.0.0'
     badging = subprocess.check_output([str(tools / 'aapt'), 'dump', 'badging', str(apk)], text=True)
     suffix = '.mpv' if variant == 'mpv' else ''
-    package = 'rocks.aston.hongguotv' + suffix + ('.debug' if debug else '')
+    package = 'io.github.sxwdx8618.hongguohx1' + suffix + ('.debug' if debug else '')
     assert f"name='{package}'" in badging
     assert f"versionCode='{code}'" in badging
     assert f"versionName='{version}{'-debug' if debug else ''}'" in badging

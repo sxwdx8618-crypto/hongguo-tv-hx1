@@ -231,6 +231,8 @@ html.desktop-shell .hero-media { -webkit-user-select: none; user-select: none; }
 .hero.is-catalog-loading .right-actions, .hero.is-catalog-loading .bottom-controls,
 .hero.is-catalog-loading .hero-feed-focus, .hero.is-catalog-loading .player-status { display: none; }
 .hero.is-catalog-loading .hero-backdrop, .hero.is-catalog-loading .hero-loading-poster, .hero.is-catalog-loading .hero-video { visibility: hidden; }
+.hero.is-catalog-loading.has-cached-recommendation .hero-backdrop,
+.hero.is-catalog-loading.has-cached-recommendation .hero-loading-poster { visibility: visible; }
 .app-shell[data-mode="recommend"] .hero-media { touch-action: pan-x; }
 .primary-action { min-height: 48px; padding: 0 24px; color: #1a1013; background: #fff; border-radius: 9px; font-weight: 700; }
 .primary-action.is-focused, .primary-action:focus:not(.pointer-focus-muted) { box-shadow: 0 0 0 4px #f35d7b; transform: scale(1.05); }
