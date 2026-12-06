@@ -14,6 +14,7 @@ if (android5Compat) layout.buildDirectory = file("build/android5")
 android {
     namespace "rocks.aston.hongguotv"
     compileSdk 36
+    buildToolsVersion "36.0.0"
     // Keep API21 outputs and native binaries out of the normal editions' caches.
     sourceSets.main.jniLibs.srcDirs = [android5Compat ? "src/android5/jniLibs" : "src/main/jniLibs"]
 
